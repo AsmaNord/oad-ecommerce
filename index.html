@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>OAD - Retro Data Workstation</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+      :root {
+        --desktop: #008080;
+        --window: #c0c0c0;
+        --title: #000080;
+        --light: #fff;
+        --dark: #555;
+        --shadow: #808080;
+        --ui: Tahoma, "MS Sans Serif", sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--desktop);
+        font: 12px var(--ui);
+        color: #111;
+      }
+      .bump {
+        border: 2px solid;
+        border-color: var(--light) var(--dark) var(--dark) var(--light);
+        box-shadow:
+          inset -1px -1px var(--shadow),
+          inset 1px 1px #dfdfdf;
+      }
+      .sunk {
+        border: 2px solid;
+        border-color: var(--shadow) var(--light) var(--light) var(--shadow);
+        background: #fff;
+      }
+      #icons {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .ic {
+        width: 80px;
+        text-align: center;
+        color: #fff;
+        cursor: pointer;
+        user-select: none;
+      }
+      .ic i {
+        display: block;
+        font: normal 30px/36px var(--ui);
+      }
+      .ic:hover span {
+        background: var(--title);
+      }
+      .win {
+        position: absolute;
+        background: var(--window);
+        max-width: 96vw;
+        max-height: calc(100vh - 44px);
+        min-width: 280px;
+        min-height: 150px;
+        resize: both;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        padding: 2px;
+      }
+      .win.max {
+        left: 0 !important;
+        top: 0 !important;
+        width: 100vw !important;
+        height: calc(100vh - 38px) !important;
+        max-width: none;
+        max-height: none;
+        resize: none;
+      }
+      .win {
+        border: 2px solid;
+        border-color: #dfdfdf var(--dark) var(--dark) #dfdfdf;
+        box-shadow: 1px 1px #000;
+      }
+      .tb {
+        background: #808080;
+        color: #ddd;
+        padding: 3px 4px;
+        font-weight: bold;
+        display: flex;
+        gap: 2px;
+        align-items: center;
+        cursor: move;
+      }
+      .tb span {
+        flex: 1;
+      }
+      .win.on .tb {
+        background: var(--title);
+        color: #fff;
+      }
+      .bt {
+        width: 18px;
+        height: 16px;
+        background: var(--window);
+        color: #000;
+        text-align: center;
+        line-height: 13px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .bt:active,
+      button:active {
+        border-color: var(--dark) var(--light) var(--light) var(--dark);
+      }
+      .body {
+        padding: 6px;
+        overflow: auto;
+        flex: 1;
+      }
+      .sb {
+        padding: 2px 6px;
+        border: 1px solid;
+        border-color: var(--shadow) var(--light) var(--light) var(--shadow);
+        margin-top: 2px;
+      }
+      button,
+      select,
+      input {
+        font: 12px var(--ui);
+      }
+      button {
+        background: var(--window);
+        padding: 3px 10px;
+        border: 2px solid;
+        border-color: var(--light) var(--dark) var(--dark) var(--light);
+        cursor: pointer;
+        margin: 1px;
+      }
+      select,
+      input {
+        border: 2px solid;
+        border-color: var(--shadow) var(--light) var(--light) var(--shadow);
+        background: #fff;
+        padding: 1px;
+      }
+      input[type="number"] {
+        width: 60px;
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+      fieldset {
+        border: 2px groove #fff;
+        margin: 0 0 6px;
+      }
+      legend {
+        padding: 0 4px;
+      }
+      table {
+        border-collapse: collapse;
+        background: #fff;
+        font-size: 11px;
+      }
+      th,
+      td {
+        border: 1px solid #999;
+        padding: 2px 6px;
+        text-align: right;
+      }
+      th {
+        background: #c0c0c0;
+        text-align: center;
+        position: sticky;
+        top: 0;
+      }
+      td:first-child {
+        text-align: left;
+        background: #eee;
+      }
+      tr.t td {
+        font-weight: bold;
+        background: #ddd;
+      }
+      .tw {
+        max-height: 300px;
+        overflow: auto;
+        margin-bottom: 6px;
+      }
+      pre {
+        margin: 0;
+        padding: 4px;
+        font:
+          11px/1.35 "Courier New",
+          monospace;
+        max-height: 220px;
+        overflow: auto;
+      }
+      .err {
+        color: #a00;
+        font-weight: bold;
+      }
+      #bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 34px;
+        background: var(--window);
+        display: flex;
+        gap: 3px;
+        align-items: center;
+        padding: 3px;
+        z-index: 9999;
+      }
+      #bar .tk {
+        min-width: 110px;
+        text-align: left;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      #bar .tk.on {
+        border-color: var(--dark) var(--light) var(--light) var(--dark);
+        font-weight: bold;
+        background: #ddd;
+      }
+      #clock {
+        margin-left: auto;
+        padding: 3px 10px;
+      }
+      #menu {
+        position: fixed;
+        left: 3px;
+        bottom: 36px;
+        width: 210px;
+        background: var(--window);
+        display: none;
+        z-index: 9999;
+      }
+      #menu div {
+        padding: 8px 10px;
+        cursor: pointer;
+      }
+      #menu div:hover {
+        background: var(--title);
+        color: #fff;
+      }
+      @media print {
+        body > *:not(.win.on) {
+          display: none !important;
+        }
+        .win.on {
+          position: static;
+          max-height: none;
+        }
+        .tb,
+        .sb,
+        button {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="icons"></div>
+    <div id="menu" class="bump"></div>
+    <div id="bar" class="bump">
+      <button id="start"><b>⊞ Démarrer</b></button><span id="tks"></span
+      ><span id="clock" class="sunk"></span>
+    </div>
+    <script>
+      const $ = (s, r = document) => r.querySelector(s),
+        esc = (s) =>
+          String(s).replace(
+            /[&<>]/g,
+            (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c],
+          ),
+        nf = (v) => (typeof v == "number" ? v.toLocaleString("fr-FR") : esc(v));
+      async function api(p, q = {}, b) {
+        const r = await fetch(
+            "/api/" + p + "?" + new URLSearchParams(q),
+            b ? { method: "POST", body: JSON.stringify(b) } : {},
+          ),
+          j = await r.json();
+        if (!r.ok) throw new Error(j.erreur);
+        return j;
+      }
+      const opts = (l, s) =>
+        l
+          .map((x) => `<option${x == s ? " selected" : ""}>${esc(x)}</option>`)
+          .join("");
+      const table = (h, rows, tot) =>
+        `<div class=tw><table><tr>${h.map((x) => `<th>${esc(x)}</th>`).join("")}</tr>${rows
+          .map(
+            (r) =>
+              `<tr>${r
+                .map(nf)
+                .map((x) => `<td>${x}</td>`)
+                .join("")}</tr>`,
+          )
+          .join("")}${
+          tot
+            ? `<tr class=t>${tot
+                .map(nf)
+                .map((x) => `<td>${x}</td>`)
+                .join("")}</tr>`
+            : ""
+        }</table></div>`;
+      const bars = (lab, val, c = "#000080") => {
+        const m = Math.max(...val, 1);
+        return (
+          `<svg width=100% height=${lab.length * 22 + 4}>` +
+          lab
+            .map(
+              (l, i) =>
+                `<text x=2 y=${i * 22 + 16} font-size=11>${esc(l)}</text><rect x=140 y=${i * 22 + 3} width="${(val[i] / m) * 60}%" height=18 fill="${c}"/><text x=144 y=${i * 22 + 16} font-size=11 fill=#fff>${nf(val[i])}</text>`,
+            )
+            .join("") +
+          "</svg>"
+        );
+      };
+      let META,
+        z = 10,
+        n = 0;
+      const W = {};
+      function ouvrir(id, titre, ico, html, init, w = 640) {
+        let o = W[id];
+        if (o) {
+          o.el.style.display = "";
+          return actif(id);
+        }
+        const el = document.createElement("div");
+        el.className = "win";
+        el.style.cssText = `left:${100 + n * 26}px;top:${14 + n * 26}px;width:${w}px`;
+        n = (n + 1) % 8;
+        el.innerHTML = `<div class=tb><span>${ico} ${titre}</span><b class="bt bump" data-a=m>_</b><b class="bt bump" data-a=M>□</b><b class="bt bump" data-a=x>X</b></div><div class=body>${html}</div><div class=sb>Prêt</div>`;
+        document.body.appendChild(el);
+        const tk = document.createElement("button");
+        tk.className = "tk";
+        tk.textContent = ico + " " + titre;
+        $("#tks").appendChild(tk);
+        W[id] = o = {
+          el,
+          tk,
+          st: (t) => ($(".sb", el).textContent = t),
+          err: (e) => {
+            o.st("Erreur : " + e.message);
+            alert(e.message);
+          },
+        };
+        el.onmousedown = () => actif(id);
+        tk.onclick = () =>
+          el.style.display == "none" || el.classList.contains("on")
+            ? ((el.style.display = el.style.display == "none" ? "" : "none"),
+              actif(id))
+            : actif(id);
+        $(".tb", el).onmousedown = (e) => {
+          if (e.target.dataset.a) return;
+          const dx = e.clientX - el.offsetLeft,
+            dy = e.clientY - el.offsetTop,
+            mv = (m) => {
+              el.style.left = m.clientX - dx + "px";
+              el.style.top = Math.max(0, m.clientY - dy) + "px";
+            };
+          document.addEventListener("mousemove", mv);
+          document.addEventListener(
+            "mouseup",
+            () => document.removeEventListener("mousemove", mv),
+            { once: true },
+          );
+        };
+        $(".tb", el).onclick = (e) => {
+          const a = e.target.dataset.a;
+          if (a == "x") {
+            el.remove();
+            tk.remove();
+            delete W[id];
+          }
+          if (a == "m") {
+            el.style.display = "none";
+            tk.classList.remove("on");
+          }
+          if (a == "M") el.classList.toggle("max");
+        };
+        $(".tb", el).ondblclick = (e) => {
+          if (!e.target.dataset.a) el.classList.toggle("max");
+        };
+        actif(id);
+        init(el, o);
+      }
+      function actif(id) {
+        for (const k in W) {
+          W[k].el.classList.remove("on");
+          W[k].tk.classList.remove("on");
+        }
+        const o = W[id];
+        o.el.classList.add("on");
+        o.tk.classList.add("on");
+        o.el.style.zIndex = ++z;
+      }
+      const go = (el, o, f) => async () => {
+        try {
+          o.st("Calcul en cours...");
+          await f();
+          o.st("Terminé");
+        } catch (e) {
+          o.err(e);
+        }
+      };
+
+      /* --- Entrepôt --- */
+      const entrepot = () =>
+        ouvrir(
+          "ent",
+          "Gestion des magasins de données",
+          "🗄️",
+          `<div class="row"><div class=sunk style="padding:6px;width:200px"><b>ENTREPÔT DE DONNÉES</b><br>├ Magasins<br>│ ├ <u class=mg>Magasin Ventes</u><br>│ └ <u class=mg>Magasin Visites</u><br>├ Dimensions<br>└ Sources (${META.format.toUpperCase()})</div><div class=sunk style="padding:6px;flex:1" id=d></div></div>`,
+          (el, o) => {
+            const m = META.entrepot,
+              fmt = (nm) => {
+                const g = META.magasins[nm];
+                $("#d", el).innerHTML =
+                  `<b>Magasin ${nm}</b><br>Axes : ${g.axes.join(", ")}<br>Mesures : ${g.mesures.join(", ")}<br>Enregistrements : ${nf(m[nm])}`;
+                o.st(
+                  nf(m.ventes) +
+                    " ventes, " +
+                    nf(m.visites) +
+                    " visites, " +
+                    m.clients +
+                    " clients, " +
+                    nf(m.sessions) +
+                    " sessions",
+                );
+              };
+            el.querySelectorAll(".mg").forEach(
+              (u, i) => (u.onclick = () => fmt(i ? "visites" : "ventes")),
+            );
+            fmt("ventes");
+          },
+          560,
+        );
+
+      /* --- OLAP --- */
+      const olap = () =>
+        ouvrir(
+          "olap",
+          "Explorateur OLAP",
+          "🧊",
+          `<div class=row><label>Magasin <select id=m>${opts(Object.keys(META.magasins))}</select></label><label>Lignes <select id=l></select></label><label>Colonnes <select id=c></select></label><label>Mesure <select id=me></select></label></div>
+<div class=row><button id=pl>Pliage ▲</button><button id=de>Dépliage ▼</button><button id=ro>Rotation ⇄</button><b>Coupe :</b><select id=ca></select><select id=cv></select><button id=cs>Appliquer</button><button id=cr>Retirer</button></div><div id=r></div>`,
+          (el, o) => {
+            const S = { m: "ventes", f: {} },
+              g = (s) => $(s, el);
+            const fill = () => {
+              const c = META.magasins[S.m],
+                [l, cl, me] = c.defaut;
+              S.l = l;
+              S.c = cl;
+              S.me = me;
+              S.f = {};
+              g("#l").innerHTML = opts(c.axes, l);
+              g("#c").innerHTML = opts(c.axes, cl);
+              g("#me").innerHTML = opts(c.mesures, me);
+              const a = c.axes.filter((x) => c.valeurs[x]);
+              g("#ca").innerHTML = opts(a);
+              vals();
+            };
+            const vals = () =>
+              (g("#cv").innerHTML = opts(
+                META.magasins[S.m].valeurs[g("#ca").value] || [],
+              ));
+            const load = go(el, o, async () => {
+              const d = await api("olap", {
+                magasin: S.m,
+                ligne: S.l,
+                colonne: S.c,
+                mesure: S.me,
+                filtres: JSON.stringify(S.f),
+              });
+              g("#r").innerHTML = table(
+                [d.ligne + " \\ " + d.colonne, ...d.colonnes, "Somme"],
+                d.lignes.map((l, i) => [
+                  l,
+                  ...d.cellules[i],
+                  d.total_lignes[i],
+                ]),
+                ["Somme", ...d.total_colonnes, d.total],
+              );
+              o.st(
+                `SUM(${d.mesure}) - ${nf(d.nb_faits)} faits - filtres : ${JSON.stringify(d.filtres)}${d.tronque ? " (tableau tronqué)" : ""}`,
+              );
+              g("#l").value = S.l;
+              g("#c").value = S.c;
+            });
+            g("#m").onchange = () => {
+              S.m = g("#m").value;
+              fill();
+              load();
+            };
+            for (const [i, k] of [
+              ["l", "l"],
+              ["c", "c"],
+              ["me", "me"],
+            ])
+              g("#" + i).onchange = () => {
+                S[k] = g("#" + i).value;
+                load();
+              };
+            g("#ca").onchange = vals;
+            g("#cs").onclick = () => {
+              S.f[g("#ca").value] = g("#cv").value;
+              load();
+            };
+            g("#cr").onclick = () => {
+              S.f = {};
+              load();
+            };
+            for (const [i, op] of [
+              ["pl", "plier"],
+              ["de", "deplier"],
+              ["ro", "rotation"],
+            ])
+              g("#" + i).onclick = async () => {
+                try {
+                  const r = await api("operation", {
+                    magasin: S.m,
+                    ligne: S.l,
+                    colonne: S.c,
+                    operation: op,
+                  });
+                  S.l = r.ligne;
+                  S.c = r.colonne;
+                  load();
+                } catch (e) {
+                  o.err(e);
+                }
+              };
+            fill();
+            load();
+          },
+          700,
+        );
+
+      /* --- Groupage --- */
+      const groupage = () =>
+        ouvrir(
+          "grp",
+          "Configuration du groupage",
+          "📁",
+          `<div class=row><label>Critère <select id=cr>${Object.entries(
+            META.criteres_groupage,
+          )
+            .map(([k, v]) => `<option value=${k}>${esc(v.titre)}</option>`)
+            .join(
+              "",
+            )}</select></label><label>k <input id=k type=number value=3 min=1></label><label>Graine <input id=gr type=number value=0></label><label>Essais <input id=es type=number value=1 min=1 max=50></label><label><input id=no type=checkbox> Normaliser</label></div>
+<div class=row><button id=ok><b>Lancer le groupage</b></button><button onclick="print()">Imprimer le rapport</button></div><div id=r></div>`,
+          (el, o) => {
+            const g = (s) => $(s, el);
+            g("#ok").onclick = go(el, o, async () => {
+              const d = await api("groupage", {
+                critere: g("#cr").value,
+                k: g("#k").value,
+                graine: g("#gr").value,
+                essais: g("#es").value,
+                normaliser: g("#no").checked ? 1 : 0,
+              });
+              g("#r").innerHTML =
+                `<b>Rapport des groupes</b> - ${esc(d.titre)} (k=${d.k}${d.normalise ? ", normalisé" : ""}${d.iterations != null ? ", " + d.iterations + " itérations" : ""})<br>` +
+                table(
+                  [
+                    "Groupe",
+                    ...d.variables.map((v) => "AVG(" + v + ")"),
+                    "Nb clients",
+                    "%",
+                    "Inertie",
+                  ],
+                  d.groupes.map((x) => [
+                    x.numero,
+                    ...x.centre,
+                    x.nb,
+                    x.pourcentage,
+                    x.inertie,
+                  ]),
+                ) +
+                `Inertie intra-groupes : <b>${d.inertie_intra}</b> (plus petite = groupes plus homogènes)<br><b>Distribution des groupes</b>` +
+                bars(
+                  d.groupes.map((x) => "Groupe " + x.numero),
+                  d.groupes.map((x) => x.nb),
+                  "#477F78",
+                ) +
+                d.groupes
+                  .map(
+                    (x) =>
+                      `<div>Groupe ${x.numero} : ${x.clients
+                        .slice(0, 6)
+                        .map((c) => esc(c.NomCli))
+                        .join(", ")}${x.nb > 6 ? " ..." : ""}</div>`,
+                  )
+                  .join("");
+            });
+          },
+          640,
+        );
+
+      /* --- Arbre --- */
+      function arbreSVG(root) {
+        const BW = 118,
+          BH = 50,
+          GX = 16,
+          GY = 64;
+        let x = 0,
+          md = 0;
+        const L = (n, d) => {
+          md = Math.max(md, d);
+          n.d = d;
+          if (n.feuille) {
+            n.x = x;
+            x += BW + GX;
+            return;
+          }
+          n.kids =
+            n.type == "cat"
+              ? Object.keys(n.enfants)
+                  .sort()
+                  .map((v) => [n.enfants[v], n.attribut + " = " + v])
+              : [
+                  [n.gauche, "≤ " + n.seuil],
+                  [n.droite, "> " + n.seuil],
+                ];
+          n.kids.forEach(([k]) => L(k, d + 1));
+          n.x = (n.kids[0][0].x + n.kids.at(-1)[0].x) / 2;
+        };
+        L(root, 0);
+        const W = x - GX + 4,
+          H = (md + 1) * (BH + GY) - GY + 6,
+          Y = (d) => d * (BH + GY) + 3;
+        let e = "",
+          b = "";
+        const draw = (n) => {
+          const t = Object.values(n.effectifs).reduce((a, c) => a + c),
+            r = (n.effectifs.Oui || 0) / t,
+            cx = n.x + BW / 2 + 2,
+            y = Y(n.d);
+          if (!n.feuille)
+            for (const [k, lab] of n.kids) {
+              const kx = k.x + BW / 2 + 2,
+                ky = Y(k.d);
+              e +=
+                `<path d="M${cx},${y + BH} V${y + BH + GY / 2} H${kx} V${ky}" fill=none stroke=#000 />` +
+                `<text x=${kx} y=${y + BH + GY / 2 - 4} font-size=10 text-anchor=middle stroke=#fff stroke-width=3 paint-order=stroke>${esc(lab)}</text>`;
+              draw(k);
+            }
+          const f = n.feuille,
+            fill = f ? `hsl(${Math.round(r * 120)},55%,78%)` : "#c0c0c0",
+            l1 = f ? "Achat = " + n.classe : n.attribut;
+          b += `<g><rect x=${n.x + 2} y=${y} width=${BW} height=${BH} fill="${fill}" stroke=#000 stroke-width=${f ? 1 : 2} /><text x=${cx} y=${y + 16} font-size=12 font-weight=bold text-anchor=middle>${esc(l1)}</text><text x=${cx} y=${y + 30} font-size=10 text-anchor=middle>${t} sessions</text><text x=${cx} y=${y + 43} font-size=10 text-anchor=middle>${Math.round(r * 100)} % d'achats</text></g>`;
+        };
+        draw(root);
+        return `<svg viewBox="0 0 ${W} ${H}" data-w=${W} style="width:${W}px;max-width:none;font-family:Tahoma,sans-serif">${e}${b}</svg>`;
+      }
+      const arbre = () =>
+        ouvrir(
+          "arb",
+          "Arbre de décision - prédire un achat",
+          "🌳",
+          `<div class=row><label>Profondeur max <input id=p type=number value=3 min=1 max=8></label><button id=ok><b>Construire l'arbre</b></button></div><div id=r></div>
+<fieldset><legend>Tester une session</legend><div class=row>${Object.entries(
+            META.session.categoriel,
+          )
+            .map(
+              ([a, v]) =>
+                `<label>${a} <select data-a=${a}>${opts(v)}</select></label>`,
+            )
+            .join(
+              "",
+            )}<label>NbPages <input data-a=NbPages type=number value=5></label><label>Durée (s) <input data-a=DureeTotale type=number value=300></label><button id=pr>Prédire</button></div><div id=pd></div></fieldset>`,
+          (el, o) => {
+            const g = (s) => $(s, el);
+            g("#ok").onclick = go(el, o, async () => {
+              const d = await api("arbre", { max_prof: g("#p").value }),
+                e = d.evaluation;
+              g("#r").innerHTML =
+                `Apprentissage ${d.n_apprentissage} / test ${d.n_test} - entropie initiale H(S) = <b>${d.entropie_initiale}</b><br>` +
+                '<b>Arbre</b> <label><input id=aj type=checkbox> Ajuster à la fenêtre</label><div class=sunk id=ta style="overflow:auto;max-height:430px;padding:4px">' +
+                arbreSVG(d.arbre) +
+                '</div><div>Couleur des feuilles : <span style="background:hsl(0,55%,78%);padding:0 8px">0 % d\'achats</span> <span style="background:hsl(60,55%,78%);padding:0 8px">50 %</span> <span style="background:hsl(120,55%,78%);padding:0 8px">100 %</span></div>' +
+                "<b>Gain d'information (racine)</b>" +
+                table(
+                  ["Attribut", "Gain", "Seuil"],
+                  d.gains.map((x) => [x.attribut, x.gain, x.seuil ?? "-"]),
+                ) +
+                "<b>Règles</b>" +
+                table(
+                  ["SI", "Sessions", "% achats"],
+                  d.regles.map((r) => [
+                    r.conditions.join(" ET "),
+                    r.n,
+                    Math.round(r.taux_achat * 100) + " %",
+                  ]),
+                ) +
+                `<b>Test</b> : exactitude <b>${(e.exactitude * 100).toFixed(1)} %</b> (référence ${(d.reference * 100).toFixed(1)} %), précision ${(e.precision * 100).toFixed(1)} %, rappel ${(e.rappel * 100).toFixed(1)} %` +
+                table(
+                  ["", "prévu Oui", "prévu Non"],
+                  [
+                    ["réel Oui", e.vp, e.fn],
+                    ["réel Non", e.fp, e.vn],
+                  ],
+                );
+              {
+                const ta = g("#ta");
+                ta.scrollTop = 0;
+                ta.scrollLeft = Math.max(
+                  0,
+                  (ta.scrollWidth - ta.clientWidth) / 2,
+                );
+              }
+              g("#aj").onchange = () => {
+                const v = $("svg", g("#ta")),
+                  w = v.dataset.w;
+                v.style.width = g("#aj").checked ? "100%" : w + "px";
+                v.style.maxWidth = g("#aj").checked ? w + "px" : "none";
+              };
+            });
+            g("#pr").onclick = go(el, o, async () => {
+              const b = {};
+              el.querySelectorAll("[data-a]").forEach(
+                (x) =>
+                  (b[x.dataset.a] =
+                    x.type == "number" ? parseInt(x.value) : x.value),
+              );
+              const r = await api("predire", { max_prof: g("#p").value }, b);
+              g("#pd").innerHTML =
+                `=> <b>Achat = ${r.classe}</b> (${Math.round(r.probabilite_achat * 100)} % des sessions semblables ont acheté)`;
+            });
+            g("#ok").click();
+          },
+          820,
+        );
+
+      /* --- Analyses avancées --- */
+      const avance = () =>
+        ouvrir(
+          "av",
+          "Analyses avancées",
+          "🔍",
+          `<fieldset><legend>Choix de k (coude + silhouette)</legend><button id=cb>Calculer</button><div id=c></div></fieldset><fieldset><legend>Segmentation RFM</legend><button id=rf>Calculer</button><div id=f></div></fieldset>
+<fieldset><legend>Règles d'association</legend><div class=row><select id=nv><option value=session>Panier = session</option><option value=client>Panier = client</option></select><label>Support <input id=su type=number step=0.01 value=0.01></label><label>Confiance <input id=co type=number step=0.05 value=0.15></label><button id=ra>Calculer</button></div><div id=a></div></fieldset>`,
+          (el, o) => {
+            const g = (s) => $(s, el);
+            g("#cb").onclick = go(el, o, async () => {
+              const d = await api("coude", { kmax: 8 }),
+                mx = d.courbe[0].inertie,
+                pts = d.courbe
+                  .map(
+                    (p, i) => `${30 + i * 45},${110 - (p.inertie / mx) * 95}`,
+                  )
+                  .join(" ");
+              g("#c").innerHTML =
+                `<svg width=380 height=130 style="background:#fff"><polyline points="${pts}" fill=none stroke=#000080 stroke-width=2 />${d.courbe.map((p, i) => `<circle cx=${30 + i * 45} cy=${110 - (p.inertie / mx) * 95} r=3 fill=#D77A45 /><text x=${26 + i * 45} y=125 font-size=10>${p.k}</text>`).join("")}</svg>` +
+                table(
+                  ["k", "Inertie", "Silhouette"],
+                  d.courbe.map((p) => [p.k, p.inertie, p.silhouette ?? "-"]),
+                ) +
+                `k conseillé (silhouette maximale) : <b>${d.k_conseille}</b>`;
+            });
+            g("#rf").onclick = go(el, o, async () => {
+              const d = await api("rfm");
+              g("#f").innerHTML =
+                table(
+                  [
+                    "Segment",
+                    "Clients",
+                    "Récence moy.",
+                    "Fréq. moy.",
+                    "Montant moy.",
+                    "CA total",
+                  ],
+                  d.segments.map((s) => [
+                    s.segment,
+                    s.nb,
+                    s.recence_moy,
+                    s.frequence_moy,
+                    s.montant_moy,
+                    s.ca_total,
+                  ]),
+                ) +
+                bars(
+                  d.segments.map((s) => s.segment),
+                  d.segments.map((s) => s.ca_total),
+                  "#D77A45",
+                );
+            });
+            g("#ra").onclick = go(el, o, async () => {
+              const d = await api("regles", {
+                niveau: g("#nv").value,
+                support: g("#su").value,
+                confiance: g("#co").value,
+              });
+              g("#a").innerHTML =
+                `${d.nb_paniers} paniers, ${d.nb_regles} règles` +
+                table(
+                  ["Règle", "Support", "Confiance", "Lift"],
+                  d.regles.map((r) => [
+                    r.si.join(" + ") + " → " + r.alors.join(" + "),
+                    (r.support * 100).toFixed(1) + " %",
+                    Math.round(r.confiance * 100) + " %",
+                    r.lift,
+                  ]),
+                );
+            });
+          },
+          680,
+        );
+
+      const APPS = [
+        ["ent", "🗄️", "Entrepôt de données", entrepot],
+        ["olap", "🧊", "Analyse OLAP", olap],
+        ["grp", "📁", "Data Mining : groupage", groupage],
+        ["arb", "🌳", "Arbre de décision", arbre],
+        ["av", "🔍", "Analyses avancées", avance],
+      ];
+      APPS.forEach(([id, i, t, f]) => {
+        $("#icons").insertAdjacentHTML(
+          "beforeend",
+          `<div class=ic id=i${id}><i>${i}</i><span>${t}</span></div>`,
+        );
+        $("#i" + id).ondblclick = f;
+        $("#menu").insertAdjacentHTML(
+          "beforeend",
+          `<div id=m${id}>${i} ${t}</div>`,
+        );
+        $("#m" + id).onclick = () => {
+          $("#menu").style.display = "none";
+          f();
+        };
+      });
+      $("#menu").insertAdjacentHTML(
+        "beforeend",
+        "<div id=mq>⏻ Fermer toutes les fenêtres</div>",
+      );
+      $("#mq").onclick = () => {
+        for (const k in W) {
+          W[k].el.remove();
+          W[k].tk.remove();
+          delete W[k];
+        }
+        $("#menu").style.display = "none";
+      };
+      $("#start").onclick = (e) => {
+        e.stopPropagation();
+        const m = $("#menu");
+        m.style.display = m.style.display == "block" ? "none" : "block";
+      };
+      document.onclick = () => ($("#menu").style.display = "none");
+      setInterval(
+        () =>
+          ($("#clock").textContent = new Date().toLocaleTimeString("fr-FR", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })),
+        1000,
+      );
+      api("meta")
+        .then((m) => {
+          META = m;
+          entrepot();
+        })
+        .catch((e) => alert("Serveur injoignable : " + e.message));
+    </script>
+  </body>
+</html>
